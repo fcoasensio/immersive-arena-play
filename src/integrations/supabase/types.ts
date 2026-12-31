@@ -21,6 +21,7 @@ export type Database = {
           codigo: string
           puntos: number
         }
+        ComputedFields: never
         Insert: {
           canjeado_at?: string
           canjeado_por?: string | null
@@ -42,6 +43,7 @@ export type Database = {
           id: string
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           escalada?: boolean
@@ -64,6 +66,7 @@ export type Database = {
           mes: string
           puntos: number
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           email: string
@@ -86,21 +89,22 @@ export type Database = {
           descripcion: string | null
           id: string
           updated_at: string
-          valor: Json
+          valor: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           clave: string
           descripcion?: string | null
           id?: string
           updated_at?: string
-          valor: Json
+          valor: NonNullable<Json>
         }
         Update: {
           clave?: string
           descripcion?: string | null
           id?: string
           updated_at?: string
-          valor?: Json
+          valor?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -111,6 +115,7 @@ export type Database = {
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fecha: string
@@ -135,6 +140,7 @@ export type Database = {
           spreadsheet_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -169,6 +175,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_html: string
           categoria: string
@@ -219,7 +226,7 @@ export type Database = {
           email: string | null
           fecha_orientativa: string | null
           id: string
-          motivos_score: Json
+          motivos_score: NonNullable<Json>
           nombre: string
           num_personas: string | null
           odoo_error: string | null
@@ -236,6 +243,7 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
         }
+        ComputedFields: never
         Insert: {
           actividad_interes?: string | null
           categoria?: string
@@ -249,7 +257,7 @@ export type Database = {
           email?: string | null
           fecha_orientativa?: string | null
           id?: string
-          motivos_score?: Json
+          motivos_score?: NonNullable<Json>
           nombre: string
           num_personas?: string | null
           odoo_error?: string | null
@@ -279,7 +287,7 @@ export type Database = {
           email?: string | null
           fecha_orientativa?: string | null
           id?: string
-          motivos_score?: Json
+          motivos_score?: NonNullable<Json>
           nombre?: string
           num_personas?: string | null
           odoo_error?: string | null
@@ -301,7 +309,7 @@ export type Database = {
       packs: {
         Row: {
           activo: boolean
-          caracteristicas: Json
+          caracteristicas: NonNullable<Json>
           color: string
           created_at: string
           descripcion: string
@@ -315,9 +323,10 @@ export type Database = {
           precio: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
-          caracteristicas?: Json
+          caracteristicas?: NonNullable<Json>
           color?: string
           created_at?: string
           descripcion?: string
@@ -333,7 +342,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
-          caracteristicas?: Json
+          caracteristicas?: NonNullable<Json>
           color?: string
           created_at?: string
           descripcion?: string
@@ -383,6 +392,7 @@ export type Database = {
           tematica_invitacion: string | null
           tipo_reserva: Database["public"]["Enums"]["tipo_reserva"]
         }
+        ComputedFields: never
         Insert: {
           actividad: Database["public"]["Enums"]["actividad"]
           anticipo?: number | null
@@ -457,6 +467,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
