@@ -4,6 +4,9 @@ import { CONDICIONES_BONO, edadMinimaTexto, type ExperienciaBono } from "@/lib/b
 import { SITE_URL } from "@/lib/siteData";
 import fondoBono from "@/assets/bonos/fondo-amarillo.webp.asset.json";
 
+// Serve the CDN asset through the published Lovable host, including on custom domains.
+const fondoBonoUrl = new URL(fondoBono.url, "https://shootandrunweb.lovable.app").href;
+
 export type TemaBono = "neon" | "claro";
 
 export type BonoRegaloCardProps = {
@@ -27,7 +30,7 @@ const BonoRegaloCard = ({
   experiencia, numPersonas, destinatario, de, dedicatoria, codigo, caducaAt, canjeado, tema = "neon", className = "",
 }: BonoRegaloCardProps) => (
   <div className={`bono-card ${className}`} data-tema={tema}>
-    <img className="bono-art" src={fondoBono.url} alt="" aria-hidden="true" />
+    <img className="bono-art" src={fondoBonoUrl} alt="" aria-hidden="true" />
     <div className="bono-inner">
           <div className="bono-brand">
             <span className="bono-brand-name" translate="no"><Crosshair strokeWidth={2.5} />shootandrun</span>
