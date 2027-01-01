@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EXPERIENCIA_LABEL, bonoCaducado, type ExperienciaBono } from "@/lib/bonosRegalo";
+import { ETIQUETA_PAGO_TARJETA, pagosTarjetaPor } from "@/lib/pagosSumup";
 
 type Bono = {
   id: string;
@@ -70,15 +71,16 @@ const AdminBonos = () => {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-bonos"],
     queryFn: async () => {
-      const [bonos, reservas] = await Promise.all([
+      const [bonos, reservas, pagos] = await Promise.all([
         supabase.from("bonos_regalo").select("*").order("created_at", { ascending: false }).order("id").limit(500),
         supabase.from("reservas").select("id, bono_id, fecha, hora, estado, nombre_completo").not("bono_id", "is", null).neq("estado", "cancelada"),
+        pagosTarjetaPor("bono_id"),
       ]);
       if (bonos.error) throw bonos.error;
       if (reservas.error) throw reservas.error;
       const porBono = new Map<string, ReservaBono>();
       (reservas.data as unknown as ReservaBono[]).forEach((r) => porBono.set(r.bono_id, r));
-      return { bonos: bonos.data as unknown as Bono[], porBono };
+      return { bonos: bonos.data as unknown as Bono[], porBono, pagos };
     },
   });
 
@@ -132,7 +134,7 @@ const AdminBonos = () => {
       <div>
         <h2 className="font-display text-xl font-bold">Bonos-regalo</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Al confirmar el pago, el bono se activa durante 6 meses y se envía por correo solo al comprador. Un bono aplicado a una reserva se marca como canjeado cuando confirmas esa reserva.
+          Al confirmar el pago, el bono se activa durante 6 meses y se envía por correo solo al comprador. Los bonos pagados con tarjeta (SumUp) se activan y se envían solos; los de Bizum los confirmas tú. Un bono aplicado a una reserva se marca como canjeado cuando confirmas esa reserva.
         </p>
         <p className="text-xs text-muted-foreground mt-1">Página para clientes: <span className="text-foreground select-all">https://shootandrun.es/bonos-regalo</span></p>
       </div>
@@ -162,6 +164,7 @@ const AdminBonos = () => {
           const vista = vistaDe(b);
           const reserva = data?.porBono.get(b.id);
           const busy = ocupado === b.id;
+          const pagoTarjeta = data?.pagos.get(b.id);
           return (
             <li key={b.id} className="rounded-xl border border-border bg-card p-4 space-y-3" data-testid={`bono-${b.codigo}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -169,7 +172,12 @@ const AdminBonos = () => {
                   <div className="font-display font-bold tracking-wider">{b.codigo}</div>
                   <div className="text-xs text-muted-foreground">Solicitado el {fmt(b.created_at)} · Ref. Bizum {referencia(b.id)}</div>
                 </div>
-                <Badge variant="outline" className={VISTA[vista].cls}>{VISTA[vista].label}</Badge>
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  {pagoTarjeta && (pagoTarjeta.estado === "pagado" || b.estado === "pendiente_pago") && (
+                    <Badge variant="outline" className={pagoTarjeta.estado === "pagado" ? "bg-primary/15 text-primary border-primary/30" : "text-muted-foreground"}>{ETIQUETA_PAGO_TARJETA[pagoTarjeta.estado]}</Badge>
+                  )}
+                  <Badge variant="outline" className={VISTA[vista].cls}>{VISTA[vista].label}</Badge>
+                </div>
               </div>
 
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">

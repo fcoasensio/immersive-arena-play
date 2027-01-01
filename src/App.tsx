@@ -50,6 +50,7 @@ const Blog = lazy(() => import("./pages/Blog"));
 const TagZombi = lazy(() => import("./pages/TagZombi"));
 const BonosRegalo = lazy(() => import("./pages/BonosRegalo"));
 const BonoImprimible = lazy(() => import("./pages/BonoImprimible"));
+const PagoResultado = lazy(() => import("./pages/PagoResultado"));
 const TopPlanesCumpleanosMurcia = lazy(() => import("./pages/blog/TopPlanesCumpleanosMurcia"));
 const LaserTagVsPaintball = lazy(() => import("./pages/blog/LaserTagVsPaintball"));
 const IdeasEventosEmpresaMurcia = lazy(() => import("./pages/blog/IdeasEventosEmpresaMurcia"));
@@ -89,6 +90,7 @@ const App = () => (
               <Route path="/virtual-shootandrun" element={<TagZombi />} />
               <Route path="/bonos-regalo" element={<BonosRegalo />} />
               <Route path="/bono/:token" element={<BonoImprimible />} />
+              <Route path="/pago/:id" element={<PagoResultado />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<ProtectedAdminRoute><Admin /></ProtectedAdminRoute>} />
               {Object.entries(legacyRedirects).map(([from, to]) => (

@@ -25,6 +25,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_PERSONAS_RESERVA } from "@/lib/bonosRegalo";
+import MetodoPagoSelector from "@/components/pagos/MetodoPagoSelector";
+import { iniciarPagoTarjeta, type MetodoPago } from "@/lib/pagosSumup";
 import { useConfiguracion, type ConfigValues } from "@/hooks/useConfiguracion";
 
 const tipoOptions = [
@@ -142,6 +144,8 @@ const ReservaForm = () => {
   const [bonoError, setBonoError] = useState<string | null>(null);
   const [checkingBono, setCheckingBono] = useState(false);
   const [sinAnticipoFinal, setSinAnticipoFinal] = useState(false);
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>("tarjeta");
+  const [redirigiendo, setRedirigiendo] = useState(false);
   const [festivos, setFestivos] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -448,6 +452,20 @@ const ReservaForm = () => {
 
       if (calError) {
         console.error("Error creating calendar event:", calError);
+      }
+
+      // Anticipo con tarjeta: la reserva ya está guardada y se abre la página de pago segura.
+      if (metodoPago === "tarjeta" && !bonoFinal?.sinAnticipo) {
+        try {
+          setRedirigiendo(true);
+          window.location.assign(await iniciarPagoTarjeta("reserva", insertedReserva.id));
+          return;
+        } catch (e) {
+          setRedirigiendo(false);
+          setSubmitted(true);
+          toast.warning(`${e instanceof Error ? e.message : "No se pudo abrir el pago con tarjeta."} Tu reserva está guardada: puedes pagar el anticipo por Bizum.`);
+          return;
+        }
       }
 
       setSubmitted(true);
@@ -841,7 +859,7 @@ const ReservaForm = () => {
                   <Row label="Precio total" value={`${precio.final.toFixed(2)}€`} highlight />
                   {bono && <Row label={`Bono-regalo ${bono.codigo}`} value={`−${descuentoBono.toFixed(2)}€`} highlight />}
                   {bono && <Row label="Resto a pagar" value={`${(precio.final - descuentoBono).toFixed(2)}€`} highlight />}
-                  <Row label="Anticipo (Bizum/Transferencia)" value={bono?.sinAnticipo ? "No necesario" : `${config.anticipo}€`} highlight />
+                  <Row label="Anticipo" value={bono?.sinAnticipo ? "No necesario" : `${config.anticipo}€`} highlight />
                 </div>
 
                 <div className="bg-card border border-border rounded-xl p-4 space-y-3">
@@ -887,15 +905,23 @@ const ReservaForm = () => {
                     </div>
                   </div>
                 ) : (
+                <div className="space-y-3">
+                  <p className="font-display text-sm font-bold text-foreground">¿Cómo quieres pagar el anticipo de {config.anticipo}€?</p>
+                  <MetodoPagoSelector value={metodoPago} onChange={setMetodoPago} />
+                </div>
+                )}
+                {!bono?.sinAnticipo && (
                 <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex gap-3">
                   <CreditCard size={20} className="text-primary shrink-0 mt-0.5" />
                   <div className="text-sm">
-                    <p className="font-medium text-foreground">Pago por Bizum o transferencia</p>
+                    <p className="font-medium text-foreground">{metodoPago === "tarjeta" ? "Pago con tarjeta" : "Pago por Bizum o transferencia"}</p>
                     <p className="text-muted-foreground mt-1">
-                      Tras enviar la reserva recibirás un email con los datos para realizar el anticipo de {config.anticipo}€. La reserva se confirma al recibir el pago.
+                      {metodoPago === "tarjeta"
+                        ? `Al confirmar te llevaremos a la página de pago seguro de SumUp para abonar el anticipo de ${config.anticipo}€. Después revisaremos tu reserva y te la confirmaremos por correo.`
+                        : `Tras enviar la reserva recibirás un email con los datos para realizar el anticipo de ${config.anticipo}€. La reserva se confirma al recibir el pago.`}
                     </p>
                     <p className="text-destructive mt-2 text-xs font-medium">
-                      ⏰ Importante: tu franja horaria queda bloqueada durante 5 horas. Si en ese plazo no recibimos el Bizum, la reserva se cancelará automáticamente y la hora quedará libre para otros clientes.
+                      ⏰ Importante: tu franja horaria queda bloqueada durante 5 horas. Si en ese plazo no recibimos el pago, la reserva se cancelará automáticamente y la hora quedará libre para otros clientes.
                     </p>
                   </div>
                 </div>
@@ -926,11 +952,11 @@ const ReservaForm = () => {
             <Button
               key="confirmar"
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || redirigiendo}
               className="flex-1 font-display tracking-wide h-12"
             >
-              {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <CheckCircle2 size={18} />}
-              {isSubmitting ? "Enviando..." : "Confirmar Reserva"}
+              {isSubmitting || redirigiendo ? <Loader2 className="animate-spin" size={20} /> : <CheckCircle2 size={18} />}
+              {redirigiendo ? "Abriendo el pago seguro..." : isSubmitting ? "Enviando..." : metodoPago === "tarjeta" && !bono?.sinAnticipo ? "Confirmar y pagar anticipo" : "Confirmar Reserva"}
             </Button>
           )}
         </div>

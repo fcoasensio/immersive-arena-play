@@ -1,8 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { caducidadBono } from "../_shared/bonos-reglas.ts";
-import { enviarBonoActivo, type BonoFila } from "../_shared/bonos.ts";
+import { activarBono, enviarBonoActivo, type BonoFila } from "../_shared/bonos.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -29,17 +28,13 @@ Deno.serve(async (req) => {
 
   let bono: BonoFila | null = null;
   if (accion === "confirmar_pago") {
-    const ahora = new Date();
-    const { data, error } = await supabase
-      .from("bonos_regalo")
-      .update({ estado: "activo", pagado_at: ahora.toISOString(), caduca_at: caducidadBono(ahora).toISOString() })
-      .eq("id", id)
-      .eq("estado", "pendiente_pago")
-      .select("*")
-      .maybeSingle();
-    if (error) return json({ error: "No se pudo confirmar el pago." }, 500);
-    if (!data) return json({ error: "Este bono no está pendiente de pago." }, 409);
-    bono = data as BonoFila;
+    try {
+      bono = await activarBono(supabase, id);
+    } catch (e) {
+      console.error(e);
+      return json({ error: "No se pudo confirmar el pago." }, 500);
+    }
+    if (!bono) return json({ error: "Este bono no está pendiente de pago." }, 409);
   } else {
     const { data, error } = await supabase.from("bonos_regalo").select("*").eq("id", id).maybeSingle();
     if (error) return json({ error: "No se pudo leer el bono." }, 500);

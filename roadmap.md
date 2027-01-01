@@ -11,3 +11,12 @@
 - [x] Marcar el bono como canjeado al confirmar la reserva.
 
 Nota: la pestaña «Bonos» de administración (confirmar pago, reenviar, canjear, anular) no se pudo probar con sesión de administrador; tampoco se ha enviado ningún correo real de bono.
+
+## Pagos con SumUp (automático, Bizum como alternativa)
+- [x] Registro de pagos y conexión con SumUp (crear cobro, comprobar estado, aviso automático).
+- [x] Bonos: elegir tarjeta (SumUp) o Bizum; con SumUp el bono se activa y se envía al comprador.
+- [x] Reservas: elegir tarjeta o Bizum para el anticipo de 50 €; con SumUp pasa a «Pago recibido» para revisión.
+- [x] Página de vuelta del pago (confirmado, comprobando, no completado) con reintento o Bizum.
+- [x] Administración: mostrar el pago con SumUp en bonos y reservas (sin probar con sesión de administrador).
+- [x] Prueba de extremo a extremo con la cuenta de pruebas de SumUp (bono de 40 €, anticipo de 50 € y pago rechazado).
+- [ ] Cobros reales: la clave conectada es de una cuenta de pruebas de SumUp. Espera a que el propietario sustituya la clave por la de su cuenta real con pagos online activados.

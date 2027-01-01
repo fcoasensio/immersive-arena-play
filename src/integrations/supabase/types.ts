@@ -422,6 +422,61 @@ export type Database = {
         }
         Relationships: []
       }
+      pagos_sumup: {
+        Row: {
+          bono_id: string | null
+          checkout_id: string | null
+          created_at: string
+          estado: string
+          id: string
+          importe: number
+          pagado_at: string | null
+          reserva_id: string | null
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bono_id?: string | null
+          checkout_id?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          importe: number
+          pagado_at?: string | null
+          reserva_id?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          bono_id?: string | null
+          checkout_id?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          importe?: number
+          pagado_at?: string | null
+          reserva_id?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagos_sumup_bono_id_fkey"
+            columns: ["bono_id"]
+            isOneToOne: false
+            referencedRelation: "bonos_regalo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagos_sumup_reserva_id_fkey"
+            columns: ["reserva_id"]
+            isOneToOne: false
+            referencedRelation: "reservas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservas: {
         Row: {
           actividad: Database["public"]["Enums"]["actividad"]

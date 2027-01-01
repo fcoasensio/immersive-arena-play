@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { ETIQUETA_PAGO_TARJETA, pagosTarjetaPor, type PagoAdmin } from "@/lib/pagosSumup";
 import { toast } from "sonner";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -80,6 +81,7 @@ const estadoLabels: Record<string, string> = {
 
 const AdminReservas = () => {
   const [reservas, setReservas] = useState<Reserva[]>([]);
+  const [pagosTarjeta, setPagosTarjeta] = useState<Map<string, PagoAdmin>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterEstado, setFilterEstado] = useState<string>("all");
@@ -315,6 +317,7 @@ const AdminReservas = () => {
 
     if (error) { toast.error("Error cargando reservas"); console.error(error); }
     else setReservas((data as any) || []);
+    pagosTarjetaPor("reserva_id").then(setPagosTarjeta).catch((e) => console.error(e));
     setLoading(false);
   };
 
@@ -583,6 +586,11 @@ const AdminReservas = () => {
                   {r.estado === "pendiente_pago" && r.expira_at && (
                     <div className={`text-[10px] mt-1 ${tiempoRestante(r.expira_at).vencido ? "text-neon-red" : "text-yellow-400"}`}>
                       ⏰ {tiempoRestante(r.expira_at).texto}
+                    </div>
+                  )}
+                  {pagosTarjeta.get(r.id) && (pagosTarjeta.get(r.id)!.estado === "pagado" || r.estado === "pendiente_pago") && (
+                    <div className={`text-[10px] mt-1 ${pagosTarjeta.get(r.id)!.estado === "pagado" ? "text-primary" : "text-muted-foreground"}`}>
+                      💳 {ETIQUETA_PAGO_TARJETA[pagosTarjeta.get(r.id)!.estado]}
                     </div>
                   )}
                   {r.estado === "cancelada" && r.cancelada_motivo === "no_confirmada" && (

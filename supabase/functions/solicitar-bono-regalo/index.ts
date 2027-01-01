@@ -21,6 +21,7 @@ const Schema = z.object({
   comprador_email: z.string().trim().toLowerCase().email().max(255),
   comprador_telefono: z.string().trim().min(9).max(20).regex(/^[+\d\s-]+$/),
   acepta_condiciones: z.literal(true),
+  metodo_pago: z.enum(["tarjeta", "bizum"]).default("bizum"),
 });
 
 Deno.serve(async (req) => {
@@ -64,9 +65,9 @@ Deno.serve(async (req) => {
   if (!bono) return json({ error: "No se pudo registrar el bono. Inténtalo de nuevo." }, 500);
 
   const [emailCliente] = await Promise.all([
-    enviarInstruccionesPago(bono).catch((e) => (console.error(e), false)),
-    enviarAvisoInterno(bono).catch((e) => (console.error(e), false)),
+    enviarInstruccionesPago(bono, d.metodo_pago).catch((e) => (console.error(e), false)),
+    enviarAvisoInterno(bono, d.metodo_pago).catch((e) => (console.error(e), false)),
   ]);
 
-  return json({ ok: true, importe: Number(bono.importe), referencia: referenciaBono(bono.id), emailEnviado: emailCliente });
+  return json({ ok: true, id: bono.id, importe: Number(bono.importe), referencia: referenciaBono(bono.id), emailEnviado: emailCliente });
 });

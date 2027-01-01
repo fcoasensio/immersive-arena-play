@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import BonoRegaloCard, { type TemaBono } from "@/components/bonos/BonoRegaloCard";
+import MetodoPagoSelector from "@/components/pagos/MetodoPagoSelector";
+import { iniciarPagoTarjeta, type MetodoPago } from "@/lib/pagosSumup";
 import { supabase } from "@/integrations/supabase/client";
 import { absoluteUrl, breadcrumbJsonLd } from "@/lib/siteData";
 import {
@@ -56,6 +58,8 @@ const jsonLd = [
 
 const BonosRegalo = () => {
   const [tema, setTema] = useState<TemaBono>("neon");
+  const [metodo, setMetodo] = useState<MetodoPago>("tarjeta");
+  const [redirigiendo, setRedirigiendo] = useState(false);
   const [enviado, setEnviado] = useState<{ importe: number; referencia: string; email: string } | null>(null);
 
   const form = useForm<Values>({
@@ -76,11 +80,22 @@ const BonosRegalo = () => {
   const total = importeBono(v.num_personas || 1);
 
   const onSubmit = async (data: Values) => {
-    const { data: res, error } = await supabase.functions.invoke("solicitar-bono-regalo", { body: data });
+    const { data: res, error } = await supabase.functions.invoke("solicitar-bono-regalo", { body: { ...data, metodo_pago: metodo } });
     if (error) {
       const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
       toast.error(body?.error || "No se pudo enviar la solicitud. Inténtalo de nuevo.");
       return;
+    }
+    if (metodo === "tarjeta") {
+      try {
+        setRedirigiendo(true);
+        window.location.assign(await iniciarPagoTarjeta("bono", res.id));
+        return;
+      } catch (e) {
+        // La solicitud ya está guardada: se ofrece el pago por Bizum.
+        setRedirigiendo(false);
+        toast.warning(`${e instanceof Error ? e.message : "No se pudo abrir el pago con tarjeta."} Tu solicitud está guardada: puedes pagarla por Bizum.`);
+      }
     }
     setEnviado({ importe: res.importe, referencia: res.referencia, email: data.comprador_email });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -253,13 +268,20 @@ const BonosRegalo = () => {
                         )} />
                       </fieldset>
 
+                      <fieldset>
+                        <legend className="font-display text-lg font-bold mb-3">5. ¿Cómo quieres pagar?</legend>
+                        <MetodoPagoSelector value={metodo} onChange={setMetodo} />
+                      </fieldset>
+
                       <div className="space-y-2">
-                        <Button type="submit" size="lg" className="w-full font-display tracking-wide" disabled={form.formState.isSubmitting}>
-                          {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : null}
-                          {form.formState.isSubmitting ? "Enviando…" : `Solicitar bono · ${total} €`}
+                        <Button type="submit" size="lg" className="w-full font-display tracking-wide" disabled={form.formState.isSubmitting || redirigiendo}>
+                          {form.formState.isSubmitting || redirigiendo ? <Loader2 className="animate-spin" /> : null}
+                          {redirigiendo ? "Abriendo el pago seguro…" : form.formState.isSubmitting ? "Enviando…" : metodo === "tarjeta" ? `Pagar con tarjeta · ${total} €` : `Solicitar bono · ${total} €`}
                         </Button>
                         <p className="text-xs text-muted-foreground text-center">
-                          Pago por Bizum o en el local. Recibirás el bono por correo cuando confirmemos el pago.
+                          {metodo === "tarjeta"
+                            ? "Te llevaremos a la página de pago seguro de SumUp. Al completar el pago recibirás el bono por correo al momento."
+                            : "Pago por Bizum o en el local. Recibirás el bono por correo cuando confirmemos el pago."}
                         </p>
                       </div>
                     </form>
