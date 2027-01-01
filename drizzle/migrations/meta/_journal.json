@@ -36,6 +36,13 @@
       "when": 1794932851846,
       "tag": "0004_fix_tag_zombi_month_check",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798813073467,
+      "tag": "0005_bonos_regalo",
+      "breakpoints": true
     }
   ]
 }

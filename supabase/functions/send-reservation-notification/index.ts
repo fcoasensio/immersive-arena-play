@@ -72,6 +72,9 @@ interface ReservationNotification {
   specialRequests?: string;
   videoInvitationTheme?: string;
   expiraAt?: string;
+  bonoCodigo?: string;
+  bonoDescuento?: number;
+  sinAnticipo?: boolean;
 }
 
 const formatExpira = (iso?: string): string => {
@@ -118,6 +121,10 @@ function validateInput(data: any): { valid: boolean; error?: string; sanitized?:
   if (videoInvitationTheme && (typeof videoInvitationTheme !== 'string' || videoInvitationTheme.length > 200)) return { valid: false, error: 'Invalid video invitation theme' };
   const expiraAt = data.expiraAt;
   if (expiraAt !== undefined && (typeof expiraAt !== 'string' || isNaN(new Date(expiraAt).getTime()))) return { valid: false, error: 'Invalid expiraAt' };
+  const { bonoCodigo, bonoDescuento, sinAnticipo } = data;
+  if (bonoCodigo !== undefined && (typeof bonoCodigo !== 'string' || !/^BR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(bonoCodigo))) return { valid: false, error: 'Invalid bono' };
+  if (bonoDescuento !== undefined && (typeof bonoDescuento !== 'number' || bonoDescuento < 0)) return { valid: false, error: 'Invalid bono discount' };
+  if (sinAnticipo !== undefined && typeof sinAnticipo !== 'boolean') return { valid: false, error: 'Invalid sinAnticipo' };
   return {
     valid: true,
     sanitized: {
@@ -130,6 +137,9 @@ function validateInput(data: any): { valid: boolean; error?: string; sanitized?:
       specialRequests: specialRequests ? sanitizeHtml(specialRequests) : undefined,
       videoInvitationTheme: videoInvitationTheme ? sanitizeHtml(videoInvitationTheme) : undefined,
       expiraAt: expiraAt || undefined,
+      bonoCodigo: bonoCodigo || undefined,
+      bonoDescuento: bonoCodigo ? bonoDescuento : undefined,
+      sinAnticipo: bonoCodigo ? !!sinAnticipo : false,
     },
   };
 }
@@ -217,11 +227,17 @@ function buildAdminEmail(data: ReservationNotification, formattedDate: string): 
       <div class="section-title">💰 Precio</div>
       ${data.priceBase !== undefined ? buildAdminInfoItem('Precio base', data.priceBase.toFixed(2) + ' €') : ''}
       ${buildAdminInfoItem('Precio final', data.priceFinal.toFixed(2) + ' €', true)}
+      ${data.bonoCodigo ? buildAdminInfoItem('Bono-regalo', `${data.bonoCodigo} · −${(data.bonoDescuento ?? 0).toFixed(2)} €`, true) : ''}
+      ${data.bonoCodigo ? buildAdminInfoItem('Resto a pagar', Math.max(0, data.priceFinal - (data.bonoDescuento ?? 0)).toFixed(2) + ' €', true) : ''}
     `;
   }
 
   const expiraTexto = formatExpira(data.expiraAt);
-  const bizumBlock = `
+  const bizumBlock = data.sinAnticipo ? `
+      <div style="background:rgba(0,212,255,0.10);border:2px solid #00d4ff;border-radius:12px;padding:18px;margin:20px 0;text-align:center">
+        <div style="font-size:15px;font-weight:700;color:#00d4ff;text-transform:uppercase;letter-spacing:1px">🎁 Reserva con bono-regalo — sin anticipo</div>
+        <p style="color:#ccc;font-size:13px;margin:10px 0 0">El bono <strong style="color:#fff">${data.bonoCodigo}</strong> cubre el anticipo. La reserva espera tu confirmación en Administración; no caduca sola.</p>
+      </div>` : `
       <div style="background:rgba(255,51,102,0.12);border:2px solid #ff3366;border-radius:12px;padding:18px;margin:20px 0;text-align:center">
         <div style="font-size:15px;font-weight:700;color:#ff3366;text-transform:uppercase;letter-spacing:1px">⏳ Pendiente de confirmación — Bizum 50 €</div>
         <p style="color:#ccc;font-size:13px;margin:10px 0 0">El cliente debe hacer un <strong style="color:#fff">Bizum de 50 € al 606 323 053</strong>. Revisa la cuenta del banco.</p>
@@ -278,6 +294,7 @@ function buildCustomerEmail(data: ReservationNotification, formattedDate: string
         <div class="price-label">Precio total</div>
         <div class="price-value">${data.priceFinal.toFixed(2)} €</div>
         ${priceNote}
+        ${data.bonoCodigo ? `<div class="price-note">🎁 Bono-regalo ${data.bonoCodigo} aplicado: −${(data.bonoDescuento ?? 0).toFixed(2)} € · Resto a pagar: ${Math.max(0, data.priceFinal - (data.bonoDescuento ?? 0)).toFixed(2)} €</div>` : ''}
       </div>
     `;
   }
@@ -309,7 +326,9 @@ function buildCustomerEmail(data: ReservationNotification, formattedDate: string
         <div class="next-steps">
           <h3>📋 Próximos pasos</h3>
           <ol>
-            <li>Para confirmar la reserva deberá hacer un <strong>bizum al 606323053 de 50€</strong>.</li>
+            ${data.sinAnticipo
+              ? `<li>Su bono-regalo cubre el anticipo, por lo que <strong>no tiene que hacer ningún Bizum</strong>.</li>`
+              : `<li>Para confirmar la reserva deberá hacer un <strong>bizum al 606323053 de 50€</strong>.</li>`}
             <li>Nuestro equipo revisará su reserva y si hubiese alguna duda contactará para solucionarla.</li>
             <li>Una vez confirmada recibirá un email de confirmación. Para cualquier consulta no dude en contactarnos.</li>
           </ol>
@@ -372,7 +391,7 @@ const handler = async (req: Request): Promise<Response> => {
       from: "shootandrun Reservas <reservas@web.shootandrun.es>",
       to: [ADMIN_EMAIL, OWNER_EMAIL],
       cc: [CC_EMAIL],
-      subject: `⏳ Nueva reserva PENDIENTE DE CONFIRMACIÓN (Bizum 50 €) - ${data.customerName} - ${formattedDate} - ${getReservationTypeLabel(data.reservationType)}`,
+      subject: `⏳ Nueva reserva PENDIENTE DE CONFIRMACIÓN (${data.sinAnticipo ? "con bono-regalo, sin anticipo" : "Bizum 50 €"}) - ${data.customerName} - ${formattedDate} - ${getReservationTypeLabel(data.reservationType)}`,
       html: appendGdprFooter(buildAdminEmail(data, formattedDate)),
     });
 

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, Gift } from 'lucide-react';
 import logoImg from '@/assets/logo-shootandrun.png';
 import { Button } from './ui/button';
 
@@ -115,6 +115,9 @@ const Navbar = () => {
               Blog
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-neon-blue group-hover:w-full transition-all duration-300" />
             </a>
+            <Button variant="neonRed" size="sm" onClick={() => navigate('/bonos-regalo')}>
+              <Gift /> Regalar
+            </Button>
             <Button variant="neon" size="sm" onClick={() => navigate('/reservar')}>
               Reservar
             </Button>
@@ -178,7 +181,10 @@ const Navbar = () => {
                 >
                   Blog
                 </a>
-                <Button variant="neon" className="mt-2" onClick={() => { setIsOpen(false); navigate('/reservar'); }}>
+                <Button variant="neonRed" className="mt-2" onClick={() => { setIsOpen(false); navigate('/bonos-regalo'); }}>
+                  <Gift /> Regalar un bono
+                </Button>
+                <Button variant="neon" onClick={() => { setIsOpen(false); navigate('/reservar'); }}>
                   Reservar Ahora
                 </Button>
               </div>

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { validarDocumentoEspanol, normalizarDocumento, normalizarNombre, provinciaDesdeCP } from "../_shared/validacion-es.ts";
+import { comprobarBono, normalizarCodigoBono, type BonoParaComprobar } from "../_shared/bonos-reglas.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,6 +99,7 @@ const ReservationSchema = z.object({
   edad_menor: z.number().int().min(1).max(17).nullable().optional(),
   tematica_invitacion: z.string().trim().max(500).nullable().optional(),
   notas: z.string().trim().max(2000).nullable().optional(),
+  bono_codigo: z.string().trim().max(40).nullable().optional(),
 });
 
 serve(async (req: Request) => {
@@ -191,6 +193,43 @@ serve(async (req: Request) => {
     const precioBase = precioPorPersona * data.num_participantes;
     const precioFinal = (precioPorPersona + recargo) * data.num_participantes;
 
+    // ── Bono-regalo (opcional) ───────────────────────────────────────
+    let bonoId: string | null = null;
+    let bonoCodigo: string | null = null;
+    let descuentoBono: number | null = null;
+    let sinAnticipo = false;
+    if (data.bono_codigo) {
+      const bonoError = (motivo: string) =>
+        new Response(JSON.stringify({ error: motivo, campo: "bono" }), { status: 400, headers });
+      const codigo = normalizarCodigoBono(data.bono_codigo);
+      if (!codigo) return bonoError("El código del bono no tiene el formato correcto (BR-XXXX-XXXX).");
+      const { data: bono, error: bonoErr } = await supabase
+        .from("bonos_regalo")
+        .select("id, estado, experiencia, importe, caduca_at")
+        .eq("codigo", codigo)
+        .maybeSingle();
+      if (bonoErr) {
+        console.error("Error leyendo bono:", bonoErr);
+        return new Response(JSON.stringify({ error: "No se pudo comprobar el bono." }), { status: 500, headers });
+      }
+      const r = comprobarBono(bono as BonoParaComprobar | null, {
+        actividad: data.actividad,
+        numParticipantes: data.num_participantes,
+        precioFinal,
+      });
+      if (r.ok === false) return bonoError(r.motivo);
+      const { count: enUso } = await supabase
+        .from("reservas")
+        .select("id", { count: "exact", head: true })
+        .eq("bono_id", bono!.id)
+        .neq("estado", "cancelada");
+      if ((enUso ?? 0) > 0) return bonoError("Este bono ya está aplicado a otra reserva.");
+      bonoId = bono!.id;
+      bonoCodigo = codigo;
+      descuentoBono = r.descuento;
+      sinAnticipo = r.sinAnticipo;
+    }
+
     // ── Cálculo del score de sospecha ───────────────────────────────
     const motivos: string[] = [];
     let score = 0;
@@ -235,7 +274,9 @@ serve(async (req: Request) => {
     }
 
     const esSospechosa = score >= 50;
-    const estadoFinal = esSospechosa ? "sospechosa" : "pendiente_pago";
+    // Con un bono de 50 € o más no se pide anticipo: la reserva espera la confirmación del administrador.
+    const estadoFinal = esSospechosa ? "sospechosa" : sinAnticipo ? "pago_recibido" : "pendiente_pago";
+    const expiraFinal = sinAnticipo ? null : expiraAt;
 
     const { data: inserted, error } = await supabase
       .from("reservas")
@@ -259,16 +300,24 @@ serve(async (req: Request) => {
         tematica_invitacion: data.tematica_invitacion || null,
         notas: data.notas || null,
         estado: estadoFinal,
-        anticipo: 50.0,
+        anticipo: sinAnticipo ? 0 : 50.0,
+        bono_id: bonoId,
+        descuento_bono: descuentoBono,
         precio_base: precioBase,
         precio_final: precioFinal,
         score_sospecha: score,
         motivos_sospecha: motivos,
-        expira_at: expiraAt,
+        expira_at: expiraFinal,
       } as any)
       .select("id")
       .single();
 
+    if (error?.code === "23505" && bonoId) {
+      return new Response(
+        JSON.stringify({ error: "Este bono ya está aplicado a otra reserva.", campo: "bono" }),
+        { status: 400, headers }
+      );
+    }
     if (error) {
       console.error("Error inserting reservation:", error);
       return new Response(
@@ -313,7 +362,8 @@ serve(async (req: Request) => {
         sospechosa: esSospechosa,
         score,
         motivos,
-        expiraAt: esSospechosa ? null : expiraAt,
+        expiraAt: esSospechosa ? null : expiraFinal,
+        bono: bonoCodigo ? { codigo: bonoCodigo, descuento: descuentoBono, sinAnticipo } : null,
         holdHoras,
       }),
       { status: 200, headers }

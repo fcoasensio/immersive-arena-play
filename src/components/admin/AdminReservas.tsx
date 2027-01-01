@@ -48,6 +48,9 @@ type Reserva = {
   expira_at?: string | null;
   recordatorio_enviado_at?: string | null;
   cancelada_motivo?: string | null;
+  bono_id?: string | null;
+  descuento_bono?: number | null;
+  bono?: { codigo: string } | null;
 };
 
 const tiempoRestante = (expiraAt: string): { texto: string; vencido: boolean } => {
@@ -307,7 +310,7 @@ const AdminReservas = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("reservas")
-      .select("*")
+      .select("*, bono:bonos_regalo(codigo)")
       .order("created_at", { ascending: false });
 
     if (error) { toast.error("Error cargando reservas"); console.error(error); }
@@ -380,9 +383,22 @@ const AdminReservas = () => {
     }
 
     if (estado === "confirmada") void enviarAOdoo(id);
+    if (estado === "confirmada") void canjearBono(reserva);
 
     setReservas((prev) => prev.map((r) => r.id === id ? { ...r, estado, google_calendar_event_id: nextCalendarEventId } : r));
     if (selected?.id === id) setSelected({ ...selected, estado, google_calendar_event_id: nextCalendarEventId });
+  };
+
+  // Al confirmar una reserva con bono-regalo, el bono queda canjeado (un único uso).
+  const canjearBono = async (r: Reserva) => {
+    if (!r.bono_id) return;
+    const { error } = await supabase
+      .from("bonos_regalo")
+      .update({ estado: "canjeado", canjeado_at: new Date().toISOString() })
+      .eq("id", r.bono_id)
+      .eq("estado", "activo");
+    if (error) toast.warning("Reserva confirmada, pero no se pudo marcar el bono como canjeado. Hazlo desde la pestaña Bonos.");
+    else toast.success(`Bono-regalo ${r.bono?.codigo ?? ""} marcado como canjeado`);
   };
 
   const [reactivando, setReactivando] = useState(false);
@@ -431,6 +447,7 @@ const AdminReservas = () => {
       if (selected?.id === r.id) setSelected(updated);
       toast.success("Reserva reactivada");
       if (estado === "confirmada") void enviarAOdoo(r.id);
+      if (estado === "confirmada") void canjearBono(r);
     } catch (e) {
       console.error(e);
       toast.error("No se pudo reactivar la reserva");
@@ -614,6 +631,13 @@ const AdminReservas = () => {
               <Detail label="Precio base" value={`${selected.precio_base}€`} />
               <Detail label="Precio final" value={`${selected.precio_final}€`} />
               <Detail label="Anticipo" value={`${selected.anticipo}€`} />
+              {selected.bono_id && (
+                <Detail
+                  label="Bono-regalo"
+                  value={`${selected.bono?.codigo ?? "Aplicado"} · −${Number(selected.descuento_bono ?? 0)}€ · Resto a pagar: ${Math.max(0, Number(selected.precio_final ?? 0) - Number(selected.descuento_bono ?? 0))}€`}
+                  full
+                />
+              )}
               {selected.nombre_menor && <Detail label="Menor" value={`${selected.nombre_menor} (${selected.edad_menor} años)`} full />}
               {selected.tematica_invitacion && <Detail label="Temática" value={selected.tematica_invitacion} full />}
               {selected.notas && <Detail label="Notas" value={selected.notas} full />}

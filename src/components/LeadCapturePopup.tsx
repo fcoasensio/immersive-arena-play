@@ -60,7 +60,8 @@ type FormData = z.infer<typeof schema>;
 type Status = "idle" | "loading" | "success" | "error";
 
 const isAdminRoute = (pathname: string) =>
-  pathname.startsWith("/admin") || pathname.startsWith("/reservar") || pathname.startsWith("/tag-zombi");
+  pathname.startsWith("/admin") || pathname.startsWith("/reservar") || pathname.startsWith("/tag-zombi") ||
+  pathname.startsWith("/bonos-regalo") || pathname.startsWith("/bono/");
 
 const FormBody = ({ onClose }: { onClose: () => void }) => {
   const [status, setStatus] = useState<Status>("idle");

@@ -1,9 +1,8 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogOut, CalendarCheck, Settings, CalendarDays, Package, MessageCircle, Flame, Mail, Instagram, Ticket } from "lucide-react";
+import { LogOut, CalendarCheck, Settings, CalendarDays, Package, MessageCircle, Flame, Mail, Instagram, Ticket, Gift } from "lucide-react";
 import AdminReservas from "@/components/admin/AdminReservas";
 import AdminConfiguracion from "@/components/admin/AdminConfiguracion";
 import AdminFestivos from "@/components/admin/AdminFestivos";
@@ -12,11 +11,14 @@ import AdminChatbotStats from "@/components/admin/AdminChatbotStats";
 import AdminLeads from "@/components/admin/AdminLeads";
 import AdminEmailsPendientes from "@/components/admin/AdminEmailsPendientes";
 import AdminCanjes from "@/components/admin/AdminCanjes";
+import AdminBonos from "@/components/admin/AdminBonos";
 import AdminInstagramSync from "@/components/admin/AdminInstagramSync";
 
 const Admin = () => {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("reservas");
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") || (params.get("bono") ? "bonos" : "reservas");
+  const setTab = (value: string) => setParams(value === "reservas" ? {} : { tab: value });
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -49,6 +51,9 @@ const Admin = () => {
             <TabsTrigger value="instagram" className="gap-2">
               <Instagram size={16} /> Instagram
             </TabsTrigger>
+            <TabsTrigger value="bonos" className="gap-2">
+              <Gift size={16} /> Bonos
+            </TabsTrigger>
             <TabsTrigger value="packs" className="gap-2">
               <Package size={16} /> Packs
             </TabsTrigger>
@@ -77,6 +82,9 @@ const Admin = () => {
           </TabsContent>
           <TabsContent value="instagram">
             <AdminInstagramSync />
+          </TabsContent>
+          <TabsContent value="bonos">
+            <AdminBonos />
           </TabsContent>
           <TabsContent value="packs">
             <AdminPacks />

@@ -116,3 +116,115 @@
     background-size: 50px 50px;
   }
 }
+
+/* ── Bono-regalo imprimible (A5 apaisado). Todas las medidas van en cqw para
+   que el mismo diseño sirva en la vista previa y en el papel. ── */
+@layer components {
+  .bono-card {
+    --bono-bg: hsl(var(--background));
+    --bono-panel: hsl(var(--card));
+    --bono-ink: hsl(var(--foreground));
+    --bono-muted: hsl(var(--muted-foreground));
+    --bono-a: hsl(var(--neon-blue));
+    --bono-b: hsl(var(--neon-purple));
+    --bono-line: hsl(var(--neon-blue) / 0.4);
+    --bono-wash: radial-gradient(120% 90% at 0% 0%, hsl(var(--neon-blue) / 0.22), transparent 55%),
+      radial-gradient(90% 90% at 100% 100%, hsl(var(--neon-purple) / 0.28), transparent 60%);
+    container-type: inline-size;
+    aspect-ratio: 210 / 148;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: var(--bono-wash), var(--bono-bg);
+    color: var(--bono-ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-family: 'Rajdhani', sans-serif;
+    line-height: 1.2;
+    text-align: left;
+  }
+  .bono-card[data-tema="claro"] {
+    --bono-bg: hsl(0 0% 100%);
+    --bono-panel: hsl(210 25% 96%);
+    --bono-ink: hsl(220 30% 10%);
+    --bono-muted: hsl(220 10% 36%);
+    --bono-a: hsl(192 100% 28%);
+    --bono-b: hsl(280 70% 42%);
+    --bono-line: hsl(220 15% 62%);
+    --bono-wash: linear-gradient(hsl(0 0% 100%), hsl(0 0% 100%));
+    border: 1px solid var(--bono-line);
+  }
+  .bono-inner {
+    position: absolute;
+    inset: 0;
+    padding: 3.4cqw 3.8cqw 2.6cqw;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 2cqw;
+  }
+  .bono-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 27cqw;
+    gap: 3cqw;
+    min-height: 0;
+  }
+  .bono-main { display: flex; flex-direction: column; min-width: 0; }
+  .bono-brand {
+    display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
+    font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 2.3cqw; letter-spacing: 0.08em;
+  }
+  .bono-brand-name { display: inline-flex; align-items: center; gap: 1cqw; color: var(--bono-ink); }
+  .bono-brand-name svg { width: 3cqw; height: 3cqw; color: var(--bono-a); }
+  .bono-tag {
+    font-size: 1.55cqw; letter-spacing: 0.32em; padding: 0.6cqw 1.4cqw; border-radius: 99cqw;
+    border: 0.2cqw solid var(--bono-b); color: var(--bono-b); white-space: nowrap;
+  }
+  .bono-exp {
+    margin-top: 2.6cqw;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 6.2cqw; line-height: 1; letter-spacing: 0.02em;
+    text-transform: uppercase;
+    background: linear-gradient(100deg, var(--bono-a), var(--bono-b));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .bono-exp[data-largo="true"] { font-size: 4.1cqw; line-height: 1.12; }
+  .bono-exp em { font-style: normal; font-size: 0.6em; letter-spacing: 0.1em; }
+  .bono-sub { margin-top: 1.1cqw; font-size: 2cqw; font-weight: 600; color: var(--bono-muted); }
+  .bono-personal { margin-top: auto; padding-top: 1.5cqw; }
+  .bono-etq { font-size: 1.5cqw; letter-spacing: 0.3em; text-transform: uppercase; color: var(--bono-a); font-weight: 700; margin-right: 1.2cqw; }
+  .bono-para { font-size: 4cqw; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
+  .bono-dedic {
+    margin: 1cqw 0; font-size: 2.15cqw; font-style: italic; color: var(--bono-ink); opacity: 0.9;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  }
+  .bono-de { font-size: 2.3cqw; font-weight: 600; overflow-wrap: anywhere; }
+  .bono-side {
+    border-left: 0.25cqw dashed var(--bono-line);
+    padding-left: 3cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1cqw;
+  }
+  .bono-qr {
+    width: 17cqw; height: 17cqw; padding: 1cqw; border-radius: 1.2cqw; background: hsl(0 0% 100%);
+    display: grid; place-items: center; color: hsl(220 10% 45%);
+  }
+  .bono-qr svg { width: 100%; height: 100%; display: block; }
+  .bono-qr[data-vacio="true"] { border: 0.25cqw dashed hsl(220 10% 60%); }
+  .bono-qr[data-vacio="true"] svg { width: 6cqw; height: 6cqw; }
+  .bono-codigo { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 2.5cqw; letter-spacing: 0.1em; white-space: nowrap; }
+  .bono-validez { font-size: 1.7cqw; color: var(--bono-muted); font-weight: 600; }
+  .bono-validez strong { color: var(--bono-ink); }
+  .bono-foot { border-top: 0.2cqw solid var(--bono-line); padding-top: 1.3cqw; }
+  .bono-cond-titulo { font-size: 1.35cqw; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 700; color: var(--bono-a); }
+  .bono-cond {
+    margin: 0.7cqw 0 0; padding: 0 0 0 2cqw; list-style: decimal; columns: 2; column-gap: 4cqw;
+    font-size: 1.32cqw; line-height: 1.3; color: var(--bono-muted); font-weight: 500;
+  }
+  .bono-cond li { break-inside: avoid; margin-bottom: 0.25cqw; }
+  .bono-contacto { margin-top: 0.9cqw; font-size: 1.45cqw; font-weight: 700; color: var(--bono-ink); text-align: center; letter-spacing: 0.04em; }
+  .bono-sello {
+    position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 7cqw; letter-spacing: 0.1em;
+    color: hsl(var(--destructive)); border: 0.6cqw solid hsl(var(--destructive)); padding: 1cqw 3cqw; border-radius: 1.5cqw; opacity: 0.85;
+    background: hsl(0 0% 100% / 0.85);
+  }
+}

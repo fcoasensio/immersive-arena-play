@@ -14,6 +14,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      bonos_regalo: {
+        Row: {
+          caduca_at: string | null
+          canjeado_at: string | null
+          codigo: string
+          comprador_email: string
+          comprador_nombre: string
+          comprador_telefono: string
+          created_at: string
+          de_nombre: string
+          dedicatoria: string | null
+          destinatario_nombre: string
+          email_enviado_at: string | null
+          estado: string
+          experiencia: string
+          id: string
+          importe: number
+          num_personas: number
+          pagado_at: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          caduca_at?: string | null
+          canjeado_at?: string | null
+          codigo: string
+          comprador_email: string
+          comprador_nombre: string
+          comprador_telefono: string
+          created_at?: string
+          de_nombre: string
+          dedicatoria?: string | null
+          destinatario_nombre: string
+          email_enviado_at?: string | null
+          estado?: string
+          experiencia: string
+          id?: string
+          importe: number
+          num_personas: number
+          pagado_at?: string | null
+          token: string
+        }
+        Update: {
+          caduca_at?: string | null
+          canjeado_at?: string | null
+          codigo?: string
+          comprador_email?: string
+          comprador_nombre?: string
+          comprador_telefono?: string
+          created_at?: string
+          de_nombre?: string
+          dedicatoria?: string | null
+          destinatario_nombre?: string
+          email_enviado_at?: string | null
+          estado?: string
+          experiencia?: string
+          id?: string
+          importe?: number
+          num_personas?: number
+          pagado_at?: string | null
+          token?: string
+        }
+        Relationships: []
+      }
       canjes_tag_zombi: {
         Row: {
           canjeado_at: string
@@ -362,9 +426,11 @@ export type Database = {
         Row: {
           actividad: Database["public"]["Enums"]["actividad"]
           anticipo: number | null
+          bono_id: string | null
           cancelada_motivo: string | null
           codigo_postal: string
           created_at: string
+          descuento_bono: number | null
           direccion: string
           dni_cif: string
           duracion: Database["public"]["Enums"]["duracion_reserva"]
@@ -396,9 +462,11 @@ export type Database = {
         Insert: {
           actividad: Database["public"]["Enums"]["actividad"]
           anticipo?: number | null
+          bono_id?: string | null
           cancelada_motivo?: string | null
           codigo_postal: string
           created_at?: string
+          descuento_bono?: number | null
           direccion: string
           dni_cif: string
           duracion?: Database["public"]["Enums"]["duracion_reserva"]
@@ -429,9 +497,11 @@ export type Database = {
         Update: {
           actividad?: Database["public"]["Enums"]["actividad"]
           anticipo?: number | null
+          bono_id?: string | null
           cancelada_motivo?: string | null
           codigo_postal?: string
           created_at?: string
+          descuento_bono?: number | null
           direccion?: string
           dni_cif?: string
           duracion?: Database["public"]["Enums"]["duracion_reserva"]
@@ -459,7 +529,15 @@ export type Database = {
           tematica_invitacion?: string | null
           tipo_reserva?: Database["public"]["Enums"]["tipo_reserva"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reservas_bono_id_fkey"
+            columns: ["bono_id"]
+            isOneToOne: false
+            referencedRelation: "bonos_regalo"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

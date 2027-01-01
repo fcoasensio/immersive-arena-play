@@ -19,10 +19,12 @@ import {
 import { toast } from "sonner";
 import {
   Crosshair, Glasses, PartyPopper, Users, Wine,
-  ArrowLeft, ArrowRight, Loader2, CheckCircle2, CreditCard,
+  ArrowLeft, ArrowRight, Loader2, CheckCircle2, CreditCard, Gift, X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { MIN_PERSONAS_RESERVA } from "@/lib/bonosRegalo";
 import { useConfiguracion, type ConfigValues } from "@/hooks/useConfiguracion";
 
 const tipoOptions = [
@@ -69,6 +71,14 @@ function getMaxParticipantes(actividad: string, config: ConfigValues): number {
   return config.max_participantes_laser_tag;
 }
 
+// Los grupos no se mezclan: Realidad Virtual admite reservas desde 2 personas.
+function getMinParticipantes(actividad: string, config: ConfigValues): number {
+  if (actividad === "realidad_virtual") return MIN_PERSONAS_RESERVA.realidad_virtual;
+  return config.min_participantes;
+}
+
+type BonoAplicado = { codigo: string; importe: number; sinAnticipo: boolean };
+
 function buildSchema(config: ConfigValues) {
   const minDate = addHours(new Date(), config.antelacion_horas);
   return {
@@ -91,7 +101,7 @@ function buildSchema(config: ConfigValues) {
       hora: z.string().min(1, "Selecciona una hora"),
       duracion: z.enum(["90", "150", "270"]),
       num_participantes: z.number()
-        .min(config.min_participantes, `Mínimo ${config.min_participantes} participantes`),
+        .min(Math.min(config.min_participantes, MIN_PERSONAS_RESERVA.realidad_virtual), "Número de participantes no válido"),
       nombre_menor: z.string().optional(),
       edad_menor: z.number().optional(),
       tematica_invitacion: z.string().optional(),
@@ -108,7 +118,10 @@ function buildSchema(config: ConfigValues) {
         if (data.actividad === "laser_tag") return data.edad_menor >= 8;
       }
       return true;
-    }, { message: "Edad mínima: 8 años para Láser Tag, 12 años para Realidad Virtual", path: ["edad_menor"] }),
+    }, { message: "Edad mínima: 8 años para Láser Tag, 12 años para Realidad Virtual", path: ["edad_menor"] })
+    .refine((data) => data.num_participantes >= getMinParticipantes(data.actividad, config), {
+      message: "El grupo no llega al mínimo de participantes de esta actividad", path: ["num_participantes"],
+    }),
   };
 }
 
@@ -124,6 +137,11 @@ const ReservaForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [expiraAt, setExpiraAt] = useState<string | null>(null);
+  const [bonoInput, setBonoInput] = useState("");
+  const [bono, setBono] = useState<BonoAplicado | null>(null);
+  const [bonoError, setBonoError] = useState<string | null>(null);
+  const [checkingBono, setCheckingBono] = useState(false);
+  const [sinAnticipoFinal, setSinAnticipoFinal] = useState(false);
   const [festivos, setFestivos] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -221,6 +239,40 @@ const ReservaForm = () => {
   const precioPorPersona = packPrices[watchAll.tipo_reserva] || packPrices.grupos;
   const precio = calcularPrecio(watchAll.fecha, watchAll.num_participantes || 10, config, festivos, precioPorPersona);
 
+  const descuentoBono = bono ? Math.min(bono.importe, precio.final) : 0;
+
+  // El bono se valida para una actividad y un grupo concretos: si cambian, hay que volver a aplicarlo.
+  useEffect(() => {
+    setBono(null);
+    setBonoError(null);
+  }, [watchAll.actividad, watchAll.num_participantes]);
+
+  const aplicarBono = async () => {
+    if (!bonoInput.trim()) return;
+    setCheckingBono(true);
+    setBonoError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("validar-bono-regalo", {
+        body: { codigo: bonoInput, actividad: watchAll.actividad, num_participantes: watchAll.num_participantes },
+      });
+      if (error) {
+        const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        setBono(null);
+        setBonoError(body?.motivo || "No se pudo comprobar el bono. Inténtalo de nuevo.");
+        return;
+      }
+      if (!data?.valido) {
+        setBono(null);
+        setBonoError(data?.motivo || "Este bono no se puede aplicar.");
+        return;
+      }
+      setBono({ codigo: data.codigo, importe: data.importe, sinAnticipo: data.sinAnticipo });
+      setBonoInput(data.codigo);
+    } finally {
+      setCheckingBono(false);
+    }
+  };
+
   const canAdvance = async () => {
     if (step === 0) return true;
     if (step === 1) {
@@ -312,10 +364,22 @@ const ReservaForm = () => {
           edad_menor: data.edad_menor || null,
           tematica_invitacion: data.tematica_invitacion || null,
           notas: data.notas || null,
+          bono_codigo: bono?.codigo || null,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        if (body?.campo === "bono") {
+          setBono(null);
+          setBonoError(body.error);
+          toast.error(body.error);
+          return;
+        }
+        throw error;
+      }
+      const bonoFinal = responseData?.bono as { codigo: string; descuento: number; sinAnticipo: boolean } | null;
+      setSinAnticipoFinal(!!bonoFinal?.sinAnticipo);
       const insertedReserva = { id: responseData.id };
       setExpiraAt(responseData.expiraAt || null);
 
@@ -354,6 +418,9 @@ const ReservaForm = () => {
           specialRequests: data.notas || undefined,
           videoInvitationTheme: data.tematica_invitacion || undefined,
           expiraAt: responseData.expiraAt || undefined,
+          bonoCodigo: bonoFinal?.codigo,
+          bonoDescuento: bonoFinal?.descuento,
+          sinAnticipo: bonoFinal?.sinAnticipo,
         },
       });
 
@@ -412,9 +479,15 @@ const ReservaForm = () => {
           <CheckCircle2 size={40} className="text-primary-foreground" />
         </div>
         <h3 className="font-display text-2xl font-bold">¡Reserva Registrada!</h3>
-        <p className="text-muted-foreground max-w-md mx-auto">
-          Te hemos enviado un email de confirmación con los detalles de tu reserva. Nos pondremos en contacto contigo para confirmar y gestionar el anticipo de <span className="text-primary font-bold">{config.anticipo}€</span>.
-        </p>
+        {sinAnticipoFinal ? (
+          <p className="text-muted-foreground max-w-md mx-auto">
+            Te hemos enviado un email con los detalles. Tu bono-regalo cubre el anticipo, así que <span className="text-primary font-bold">no tienes que hacer ningún Bizum</span>: revisaremos la reserva y te la confirmaremos por correo.
+          </p>
+        ) : (
+          <p className="text-muted-foreground max-w-md mx-auto">
+            Te hemos enviado un email de confirmación con los detalles de tu reserva. Nos pondremos en contacto contigo para confirmar y gestionar el anticipo de <span className="text-primary font-bold">{config.anticipo}€</span>.
+          </p>
+        )}
         {expiraAt && (
           <div className="max-w-md mx-auto bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm">
             <p className="font-semibold text-destructive">⏰ Tu hora queda bloqueada por tiempo limitado</p>
@@ -519,7 +592,9 @@ const ReservaForm = () => {
                             form.setValue("duracion", getDuracion(form.getValues("tipo_reserva"), opt.value));
                             const newMax = getMaxParticipantes(opt.value, config);
                             const current = form.getValues("num_participantes");
+                            const newMin = getMinParticipantes(opt.value, config);
                             if (current > newMax) form.setValue("num_participantes", newMax);
+                            else if (current < newMin) form.setValue("num_participantes", newMin);
                           }}
                           className={`p-5 rounded-xl border-2 transition-all text-center ${
                             selected
@@ -635,13 +710,14 @@ const ReservaForm = () => {
                   name="num_participantes"
                   render={({ field }) => {
                     const maxP = getMaxParticipantes(watchAll.actividad, config);
+                    const minP = getMinParticipantes(watchAll.actividad, config);
                     return (
                       <FormItem>
                         <FormLabel>Nº de participantes ({field.value})</FormLabel>
                         <FormControl>
                           <input
                             type="range"
-                            min={config.min_participantes}
+                            min={minP}
                             max={maxP}
                             value={field.value}
                             onChange={(e) => field.onChange(Number(e.target.value))}
@@ -649,7 +725,7 @@ const ReservaForm = () => {
                           />
                         </FormControl>
                         <div className="flex justify-between text-xs text-muted-foreground">
-                          <span>{config.min_participantes}</span><span>{maxP}</span>
+                          <span>{minP}</span><span>{maxP}</span>
                         </div>
                         <FormMessage />
                       </FormItem>
@@ -763,9 +839,54 @@ const ReservaForm = () => {
                   <Row label="Duración" value={`${watchAll.duracion} min`} />
                   <Row label="Participantes" value={String(watchAll.num_participantes)} />
                   <Row label="Precio total" value={`${precio.final.toFixed(2)}€`} highlight />
-                  <Row label="Anticipo (Bizum/Transferencia)" value={`${config.anticipo}€`} highlight />
+                  {bono && <Row label={`Bono-regalo ${bono.codigo}`} value={`−${descuentoBono.toFixed(2)}€`} highlight />}
+                  {bono && <Row label="Resto a pagar" value={`${(precio.final - descuentoBono).toFixed(2)}€`} highlight />}
+                  <Row label="Anticipo (Bizum/Transferencia)" value={bono?.sinAnticipo ? "No necesario" : `${config.anticipo}€`} highlight />
                 </div>
 
+                <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+                  <label htmlFor="bono-codigo" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <Gift size={18} className="text-primary" /> ¿Tienes un bono-regalo?
+                  </label>
+                  {bono ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
+                      <p className="text-sm">
+                        <span className="font-display font-bold text-primary">{bono.codigo}</span> aplicado: −{descuentoBono.toFixed(2)}€
+                      </p>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => { setBono(null); setBonoInput(""); }}>
+                        <X /> Quitar
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Input
+                        id="bono-codigo"
+                        value={bonoInput}
+                        onChange={(e) => { setBonoInput(e.target.value); setBonoError(null); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void aplicarBono(); } }}
+                        placeholder="BR-XXXX-XXXX"
+                        className="uppercase font-display tracking-wider"
+                        autoComplete="off"
+                      />
+                      <Button type="button" variant="outline" onClick={aplicarBono} disabled={checkingBono || !bonoInput.trim()}>
+                        {checkingBono ? <Loader2 className="animate-spin" /> : null} Aplicar
+                      </Button>
+                    </div>
+                  )}
+                  {bonoError && <p role="alert" className="text-sm text-destructive">{bonoError}</p>}
+                </div>
+
+                {bono?.sinAnticipo ? (
+                  <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex gap-3">
+                    <Gift size={20} className="text-primary shrink-0 mt-0.5" />
+                    <div className="text-sm">
+                      <p className="font-medium text-foreground">Tu bono-regalo cubre el anticipo</p>
+                      <p className="text-muted-foreground mt-1">
+                        No tienes que hacer ningún Bizum. Revisaremos la reserva y te la confirmaremos por correo. El resto, si lo hay, se paga el día del evento.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
                 <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex gap-3">
                   <CreditCard size={20} className="text-primary shrink-0 mt-0.5" />
                   <div className="text-sm">
@@ -778,6 +899,7 @@ const ReservaForm = () => {
                     </p>
                   </div>
                 </div>
+                )}
               </div>
             )}
           </motion.div>
@@ -791,7 +913,9 @@ const ReservaForm = () => {
             </Button>
           )}
           {step < 3 ? (
-            <Button type="button" onClick={next} disabled={checkingAvailability} className="flex-1 font-display tracking-wide">
+            // Las claves distintas evitan que el botón «Siguiente» se convierta en el de envío
+            // durante el mismo clic, lo que enviaba la reserva sin mostrar el resumen.
+            <Button key="siguiente" type="button" onClick={next} disabled={checkingAvailability} className="flex-1 font-display tracking-wide">
               {checkingAvailability ? (
                 <><Loader2 size={16} className="animate-spin mr-1" /> Comprobando...</>
               ) : (
@@ -800,6 +924,7 @@ const ReservaForm = () => {
             </Button>
           ) : (
             <Button
+              key="confirmar"
               type="submit"
               disabled={isSubmitting}
               className="flex-1 font-display tracking-wide h-12"
