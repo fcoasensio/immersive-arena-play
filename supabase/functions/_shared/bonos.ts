@@ -1,5 +1,6 @@
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { appendGdprFooter } from "./gdpr-footer.ts";
+import { construirCorreoBonoActivo, plantilla } from "./bonos-correo.ts";
 import {
   CONDICIONES_BONO, EXPERIENCIA_LABEL, edadMinimaTexto, type ExperienciaBono,
 } from "./bonos-reglas.ts";
@@ -9,7 +10,6 @@ export const FROM_EMAIL = "shootandrun <reservas@web.shootandrun.es>";
 export const OWNER_EMAIL = "hola@shootandrun.es";
 export const CC_EMAIL = "fcoasensio@shootandrun.es";
 export const REPLY_TO = "reservas@shootandrun.es";
-const LOGO_URL = "https://pbfvhwgnpewmljkvckfw.supabase.co/storage/v1/object/public/email-assets/logo-shootandrun.png";
 
 const resendApiKey = Deno.env.get("RESEND_API_KEY");
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
@@ -42,32 +42,6 @@ export function crearLimitador(max: number, ventanaMs = 60_000) {
 
 export const ipDe = (req: Request) =>
   req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || "unknown";
-
-function plantilla(titulo: string, cuerpo: string): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0a0a0a; color: #ffffff; padding: 20px; margin: 0; }
-    .container { max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 16px; overflow: hidden; }
-    .logo-bar { background: #0d0d1a; padding: 20px; text-align: center; }
-    .logo-bar img { height: 40px; }
-    .header { background: linear-gradient(135deg, #00d4ff 0%, #8b5cf6 50%, #ff3366 100%); padding: 28px 30px; text-align: center; }
-    .header h1 { margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 2px; color: #fff; }
-    .content { padding: 30px; color: #ddd; font-size: 15px; line-height: 1.6; }
-    .summary { background: rgba(255,255,255,0.05); padding: 18px; border-radius: 12px; margin: 18px 0; font-size: 14px; color: #ccc; line-height: 1.8; }
-    .summary strong { color: #00d4ff; }
-    .box { background: rgba(0,212,255,0.08); border: 2px solid #00d4ff; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: center; }
-    .cta { display: inline-block; background: linear-gradient(135deg, #00d4ff, #8b5cf6); color: #fff !important; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; margin-top: 10px; }
-    .cond { font-size: 12px; color: #aaa; line-height: 1.6; padding-left: 18px; }
-    .footer { background: #0d0d1a; padding: 16px; text-align: center; font-size: 11px; color: #777; }
-    a { color: #00d4ff; }
-  </style></head><body>
-    <div class="container">
-      <div class="logo-bar"><img src="${LOGO_URL}" alt="shootandrun" /></div>
-      <div class="header"><h1>${titulo}</h1></div>
-      <div class="content">${cuerpo}</div>
-      <div class="footer">shootandrun · Avda. Fernando III El Santo, 24. 30820 Alcantarilla (Murcia) · +34 606 323 053</div>
-    </div>
-  </body></html>`;
-}
 
 export type BonoFila = {
   id: string;
@@ -152,21 +126,6 @@ export function enviarAvisoInterno(b: BonoFila): Promise<boolean> {
 
 /** Al comprador (solo a él): el bono ya activo, con enlace para imprimirlo. */
 export function enviarBonoActivo(b: BonoFila): Promise<boolean> {
-  const url = `${SITE_URL}/bono/${b.token}`;
-  const html = plantilla("¡Tu bono-regalo está listo!", `
-    <p style="font-size:18px;margin-top:0">¡Hola ${esc(b.comprador_nombre)}! 🎉</p>
-    <p>Hemos confirmado el pago. Aquí tienes el bono-regalo para <strong style="color:#fff">${esc(b.destinatario_nombre)}</strong>.</p>
-    <div class="box">
-      <div style="font-size:12px;color:#aaa;text-transform:uppercase;letter-spacing:2px">Código del bono</div>
-      <div style="font-size:26px;font-weight:800;color:#fff;letter-spacing:3px;margin:6px 0">${esc(b.codigo)}</div>
-      ${b.caduca_at ? `<div style="font-size:13px;color:#ccc">Válido hasta el <strong style="color:#fff">${fechaMadrid(b.caduca_at)}</strong></div>` : ""}
-      <a class="cta" href="${url}">Ver e imprimir el bono (A5)</a>
-    </div>
-    <p>Desde ese enlace puedes imprimirlo en tamaño A5, guardarlo como PDF o reenviarlo a quien quieras. Este correo solo te llega a ti, así que la sorpresa está a salvo.</p>
-    ${resumen(b)}
-    <p><strong style="color:#fff">¿Cómo se usa?</strong> Al reservar en <a href="${SITE_URL}/reservar">shootandrun.es/reservar</a>, se escribe el código en el apartado «¿Tienes un bono-regalo?».</p>
-    <p style="font-size:13px;color:#aaa;margin-bottom:6px"><strong>Condiciones de canje</strong></p>
-    ${condiciones()}
-  `);
-  return enviar({ to: [b.comprador_email], subject: `🎁 Tu bono-regalo de shootandrun para ${b.destinatario_nombre}`, html });
+  const { html, subject } = construirCorreoBonoActivo(b);
+  return enviar({ to: [b.comprador_email], subject, html });
 }
