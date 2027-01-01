@@ -95,9 +95,9 @@ const AdminCanjes = () => {
   return (
     <div className="max-w-xl space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold">Canje de códigos Tag Zombi</h2>
+        <h2 className="font-display text-xl font-bold">Canje de códigos <span translate="no">virtual-shootandrun</span></h2>
         <p className="text-sm text-muted-foreground mt-1">Comprueba que el código es auténtico, está registrado, no ha caducado ({VALID_DAYS} días) y no se ha usado. Cada email puede recibir un código por mes natural. Premio: 5% de descuento en la partida de un jugador, no acumulable.</p>
-        <p className="text-xs text-muted-foreground mt-1">Enlace del juego para redes: <span className="text-foreground select-all">https://shootandrun.es/tag-zombi</span></p>
+        <p className="text-xs text-muted-foreground mt-1">Enlace del juego para redes: <span className="text-foreground select-all" translate="no">https://shootandrun.es/virtual-shootandrun</span></p>
       </div>
       <form onSubmit={check} className="flex gap-2">
         <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="SR-2140-XXXX-XXXX" className="uppercase font-display tracking-wider" />
