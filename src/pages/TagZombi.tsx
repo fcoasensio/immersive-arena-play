@@ -1,70 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { normalizeTagZombiEmail } from "@/lib/tagZombiMonthly";
 
-type CodeRequest = {
-  type: "tag-zombi:emitir-codigo";
-  requestId: string;
-  email: string;
-  score: number;
-};
+const GAME_URL = "https://shootandrun-4gb5ymqt.manus.game";
 
 const TagZombi = () => {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
   useEffect(() => {
-    document.title = "Tag Zombi · shootandrun";
-
-    const onMessage = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
-      const request = event.data as Partial<CodeRequest>;
-      if (
-        request.type !== "tag-zombi:emitir-codigo" ||
-        typeof request.requestId !== "string" ||
-        typeof request.email !== "string" ||
-        typeof request.score !== "number"
-      ) return;
-
-      let payload: Record<string, unknown>;
-      try {
-        const { data, error } = await supabase.functions.invoke("emitir-codigo-tag-zombi", {
-          body: { email: normalizeTagZombiEmail(request.email), score: request.score },
-        });
-        if (error) {
-          const context = (error as { context?: Response }).context;
-          const body = await context?.json().catch(() => null);
-          payload = { error: body?.error || "No se pudo emitir el código. Inténtalo de nuevo." };
-        } else {
-          payload = (data || {}) as Record<string, unknown>;
-        }
-      } catch {
-        payload = { error: "No hay conexión. Comprueba tu red e inténtalo de nuevo." };
-      }
-
-      iframeRef.current?.contentWindow?.postMessage({
-        type: "tag-zombi:codigo-resultado",
-        requestId: request.requestId,
-        ...payload,
-      }, window.location.origin);
-    };
-
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    window.location.replace(GAME_URL);
   }, []);
 
   return (
-    <>
-      <iframe ref={iframeRef} src="/juego/tag-zombi.html" title="Tag Zombi" className="fixed inset-0 w-full h-full border-0" allow="autoplay" />
-      <Link
-        to="/"
-        aria-label="Salir del juego"
-        className="fixed bottom-4 left-4 z-[60] flex items-center gap-1 rounded-md border border-border bg-background/80 px-3 py-2 text-sm font-semibold text-foreground backdrop-blur hover:bg-background"
-      >
-        <X size={16} /> Salir
-      </Link>
-    </>
+    <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
+      <h1 className="text-2xl font-semibold">Abriendo el nuevo juego…</h1>
+      <p className="text-muted-foreground">Vas a jugar en la página de Manus.</p>
+      <a href={GAME_URL} className="rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground">
+        Abrir el juego
+      </a>
+      <Link to="/" className="text-sm underline">Volver a la página principal</Link>
+    </main>
   );
 };
 export default TagZombi;
