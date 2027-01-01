@@ -87,7 +87,6 @@ const App = () => (
               <Route path="/blog/realidad-virtual-free-roam-no-marea" element={<RealidadVirtualFreeRoamNoMarea />} />
               <Route path="/blog/catalogo-juegos-vr-murcia" element={<CatalogoJuegosVRMurcia />} />
               <Route path="/virtual-shootandrun" element={<TagZombi />} />
-              <Route path="/tag-zombi" element={<Navigate to="/virtual-shootandrun" replace />} />
               <Route path="/bonos-regalo" element={<BonosRegalo />} />
               <Route path="/bono/:token" element={<BonoImprimible />} />
               <Route path="/admin/login" element={<AdminLogin />} />
