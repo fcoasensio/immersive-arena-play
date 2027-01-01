@@ -79,7 +79,7 @@ const BonoImprimible = () => {
                       aria-pressed={tema === t}
                       className={`px-3 py-2 font-semibold transition-colors ${tema === t ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}
                     >
-                      {t === "neon" ? "Neón" : "Claro (menos tinta)"}
+                      {t === "neon" ? "Ilustrado" : "Claro (menos tinta)"}
                     </button>
                   ))}
                 </div>

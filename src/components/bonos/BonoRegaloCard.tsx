@@ -2,6 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Crosshair, Gift } from "lucide-react";
 import { CONDICIONES_BONO, edadMinimaTexto, type ExperienciaBono } from "@/lib/bonosRegalo";
 import { SITE_URL } from "@/lib/siteData";
+import fondoBono from "@/assets/bonos/fondo-amarillo.webp.asset.json";
 
 export type TemaBono = "neon" | "claro";
 
@@ -26,14 +27,18 @@ const BonoRegaloCard = ({
   experiencia, numPersonas, destinatario, de, dedicatoria, codigo, caducaAt, canjeado, tema = "neon", className = "",
 }: BonoRegaloCardProps) => (
   <div className={`bono-card ${className}`} data-tema={tema}>
+    <img className="bono-art" src={fondoBono.url} alt="" aria-hidden="true" />
     <div className="bono-inner">
-      <div className="bono-top">
-        <div className="bono-main">
           <div className="bono-brand">
             <span className="bono-brand-name" translate="no"><Crosshair strokeWidth={2.5} />shootandrun</span>
-            <span className="bono-tag">Bono regalo</span>
+            <span className="bono-brand-sub">Laser Tag y realidad virtual en Murcia</span>
           </div>
-
+          <div className="bono-tag">Bono regalo</div>
+          <div className="bono-center" data-detallado={destinatario.length + de.length + (dedicatoria?.length || 0) > 120}>
+          <div className="bono-personal">
+            <span className="bono-etq">Para</span>
+            <div className="bono-para">{destinatario || "…"}</div>
+          </div>
           <div className="bono-exp" data-largo={experiencia !== "laser_tag"}>
             {experiencia === "laser_tag" && "Laser Tag"}
             {experiencia === "realidad_virtual" && "Realidad Virtual"}
@@ -44,13 +49,9 @@ const BonoRegaloCard = ({
             {numPersonas} {numPersonas === 1 ? "persona" : "personas"} · {edadMinimaTexto(experiencia)}
           </div>
 
-          <div className="bono-personal">
-            <div className="bono-para"><span className="bono-etq">Para</span>{destinatario || "…"}</div>
-            {dedicatoria ? <p className="bono-dedic">«{dedicatoria}»</p> : <div style={{ height: "1.5cqw" }} />}
+            {dedicatoria && <p className="bono-dedic">«{dedicatoria}»</p>}
             <div className="bono-de"><span className="bono-etq">De</span>{de || "…"}</div>
           </div>
-        </div>
-
         <div className="bono-side">
           {codigo ? (
             <div className="bono-qr">
@@ -59,12 +60,14 @@ const BonoRegaloCard = ({
           ) : (
             <div className="bono-qr" data-vacio="true"><Gift /></div>
           )}
+          <div className="bono-code-panel">
+          <div className="bono-code-label">Código de canje</div>
           <div className="bono-codigo">{codigo || "BR-XXXX-XXXX"}</div>
           <div className="bono-validez">
             {caducaAt ? <>Válido hasta el <strong>{fecha(caducaAt)}</strong></> : "Válido 6 meses desde el pago"}
           </div>
+          </div>
         </div>
-      </div>
 
       <div className="bono-foot">
         <div className="bono-cond-titulo">Condiciones de canje</div>

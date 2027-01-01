@@ -153,12 +153,12 @@ const BonosRegalo = () => {
                           aria-pressed={tema === t}
                           className={`px-3 py-1.5 font-semibold transition-colors ${tema === t ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}
                         >
-                          {t === "neon" ? "Neón" : "Claro"}
+                          {t === "neon" ? "Ilustrado" : "Claro"}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">Podrás elegir el diseño neón o el claro (gasta menos tinta) en el momento de imprimirlo.</p>
+                  <p className="text-xs text-muted-foreground">Podrás elegir el diseño ilustrado o el claro (gasta menos tinta) en el momento de imprimirlo.</p>
                 </div>
 
                 <div className="bg-card border border-border rounded-2xl p-6 md:p-8 lg:order-1">
