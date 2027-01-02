@@ -6,7 +6,7 @@ import {
 } from "./bonos-reglas.ts";
 
 export const BONO_FONDO_EMAIL_URL = "https://pbfvhwgnpewmljkvckfw.supabase.co/storage/v1/object/public/email-assets/bonos%2Ffondo-amarillo.webp";
-const SITE_URL = "https://shootandrunweb.lovable.app";
+export const SITE_URL = "https://shootandrun.es";
 const LOGO_URL = "https://pbfvhwgnpewmljkvckfw.supabase.co/storage/v1/object/public/email-assets/logo-shootandrun.png";
 
 export function plantilla(titulo: string, cuerpo: string): string {

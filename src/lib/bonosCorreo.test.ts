@@ -27,7 +27,18 @@ describe("correo del bono activado", () => {
     expect(html).toContain("BR-K7M2-9XQ4");
     expect(html).toContain("1 de julio de 2027");
     expect(html).toContain("Descargar o imprimir el bono en A5");
-    expect(html).toContain("https://shootandrunweb.lovable.app/bono/token-de-prueba");
+    expect(html).toContain("https://shootandrun.es/bono/token-de-prueba");
+  });
+
+  it("usa shootandrun.es en todos los enlaces de descarga y reserva, sin enlaces a Lovable", () => {
+    const html = construirCorreoBonoActivo(bono).html;
+    const enlaces = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    expect(enlaces).toEqual([
+      "https://shootandrun.es/bono/token-de-prueba",
+      "https://shootandrun.es/bono/token-de-prueba",
+      "https://shootandrun.es/reservar",
+    ]);
+    expect(html).not.toContain("lovable.app");
   });
 
   it("incluye todas las condiciones y escapa los datos personales", () => {

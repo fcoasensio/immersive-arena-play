@@ -1,12 +1,12 @@
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { appendGdprFooter } from "./gdpr-footer.ts";
-import { construirCorreoBonoActivo, plantilla } from "./bonos-correo.ts";
+import { construirCorreoBonoActivo, plantilla, SITE_URL } from "./bonos-correo.ts";
 import {
   CONDICIONES_BONO, EXPERIENCIA_LABEL, caducidadBono, edadMinimaTexto, type ExperienciaBono,
 } from "./bonos-reglas.ts";
 
-export const SITE_URL = "https://shootandrun.es";
+export { SITE_URL };
 export const FROM_EMAIL = "shootandrun <reservas@web.shootandrun.es>";
 export const OWNER_EMAIL = "hola@shootandrun.es";
 export const CC_EMAIL = "fcoasensio@shootandrun.es";
